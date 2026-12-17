@@ -151,6 +151,7 @@ function renderAdapter() {
     label: "Intake AI",
     inner: `<div class="node__top"><span class="node__num">1</span>${badge("aiRead")}</div>
       <p class="node__title">Intake AI</p>
+      <p class="node__line">PDF/Foto → JSON · sola lettura</p>
       <div class="chips">${chips}</div>`,
   });
 
@@ -160,6 +161,7 @@ function renderAdapter() {
     cls: blocked ? "node--blocked" : "node--done",
     inner: `<div class="node__top"><span class="node__num">2</span>${badge(blocked ? "block" : "code")}</div>
       <p class="node__title">Compliance</p>
+      <p class="node__rule">${esc(c.checkShort)}</p>
       <div class="foot">${
         blocked
           ? `${st("block", "✕ Bloccato")}<button type="button" class="btn btn--danger inline-action" data-action="receive">Risolvi</button>`
@@ -177,7 +179,7 @@ function renderAdapter() {
     cls: done ? "node--done" : "",
     inner: `<div class="node__top"><span class="node__num">3</span>${badge("human")}</div>
       <p class="node__title">Human Gate</p>
-      <p class="node__line">${blocked ? "In attesa della compliance" : "Conferma finale"}</p>
+      <p class="node__line">Sblocca contratti, archivio e account</p>
       <div class="foot">${gateFoot}</div>`,
   });
 
@@ -261,6 +263,7 @@ function callsHTML(items, focusIdx = -1) {
         <div class="d-call__top"><span class="d-call__title">${esc(it.title)}</span>${st(it.status)}</div>
         <span class="d-call__text">${esc(it.text)}</span>
         <span class="d-call__api">${esc(it.api)}</span>
+        ${it.note ? `<span class="d-call__note">${esc(it.note)}</span>` : ""}
       </li>`
     )
     .join("")}</ul>
@@ -326,7 +329,7 @@ function drawerContent(key) {
       body += sec(
         "Chiamate API eseguite dopo l'approvazione",
         callsHTML(
-          CORE_STEPS.map((s) => ({ title: s.title, text: s.detail, api: s.call(c), status: itemStatus(state.coreDone.has(s.id)) })),
+          CORE_STEPS.map((s) => ({ title: s.title, text: s.detail, api: s.call(c), note: s.note, status: itemStatus(state.coreDone.has(s.id)) })),
           CORE_STEPS.findIndex((s) => s.id === focus)
         )
       );

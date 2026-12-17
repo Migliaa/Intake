@@ -36,6 +36,7 @@ export const COUNTRIES = {
       { short: "CF", label: "Codice Fiscale", blocker: true },
       { short: "IBAN", label: "IBAN SEPA" },
     ],
+    checkShort: "Check CF · IBAN · scadenza ID",
     rule: "Controllo formale Codice Fiscale, formato IBAN e validità documento d'identità.",
     blockTitle: "Flusso bloccato: Codice Fiscale mancante o non valido",
     reminder:
@@ -73,6 +74,7 @@ export const COUNTRIES = {
       { short: "NIN", label: "NIN" },
       { short: "P45", label: "P45 / Starter Checklist" },
     ],
+    checkShort: "Check RTW Share Code · NIN",
     rule: "Verifica presenza Right-to-Work Share Code (obbligatorio per legge prima del Day-1) e NIN.",
     blockTitle: "Flusso bloccato: Right-to-Work Share Code mancante",
     reminder:
@@ -109,6 +111,7 @@ export const COUNTRIES = {
       { short: "NUSS", label: "Numero Seguridad Social (NUSS)", blocker: true },
       { short: "IBAN", label: "IBAN SEPA" },
     ],
+    checkShort: "Check NIE · NUSS (Alta SS)",
     rule: "Verifica presenza NIE e numero Seguridad Social (NUSS), bloccanti per l'Alta lavorativa.",
     blockTitle: "Flusso bloccato: Numero Seguridad Social (NUSS) mancante",
     reminder:
@@ -142,9 +145,10 @@ export const CORE_STEPS = [
   },
   {
     id: "m365",
-    title: "M365 + Slack",
-    line: "Account e canali team",
-    detail: "Provisioning Microsoft 365 e invito su Slack nei canali del team.",
+    title: "Accessi IT & Tool",
+    line: "M365, Slack + tool per ruolo (CRM, Claude Code…)",
+    detail: "Provisioning Microsoft 365, invito su Slack nei canali del team e accesso ai tool previsti per il ruolo.",
+    note: "Ogni singolo blocco del Core è sostituibile in base allo stack reale dell'azienda (es. Google Workspace al posto di M365, o provisioning automatico di tool specifici per team come CRM, Figma o Claude Code).",
     call: (c) => `POST graph /users · POST slack conversations.invite #ops-${c.hire.office.toLowerCase()}`,
   },
   {
