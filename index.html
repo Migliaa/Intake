@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hiring &amp; Modular Onboarding Architecture · Always Friday</title>
+  <meta name="description" content="Prototipo interattivo: selezione unica, HirePayload come contratto dati e onboarding modulare per Milano, Londra e Barcellona.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111827'/%3E%3Cpath d='M10 9h12v3.4h-8.2v3.2H21V19h-7.2v4H10z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="page">
+
+    <!-- Header -->
+    <header class="site-header">
+      <div class="site-header__text">
+        <p class="eyebrow">WORKFLOW PROTOTYPE · ALWAYS FRIDAY</p>
+        <h1>Hiring &amp; Modular Onboarding Architecture</h1>
+        <p class="lead">Come scalare selezione e onboarding su Milano, Londra e Barcellona: un'unica interfaccia tra recruiting e assunzione, un modulo per ogni paese, controllo umano prima di ogni azione esterna.</p>
+      </div>
+      <span class="pill-quiet">Zero-backend interactive blueprint</span>
+    </header>
+
+    <main>
+      <!-- 01 · Upstream -->
+      <section class="band" aria-labelledby="upstream-title">
+        <div class="section-head">
+          <h2 id="upstream-title">01 · Selezione e Decisione (Flusso unico aziendale)</h2>
+          <p>Resta identico per tutte le sedi. L'AI aiuta a leggere e sintetizzare, mai a scartare in automatico.</p>
+        </div>
+
+        <div class="upstream-grid">
+          <article class="card card--clickable" data-detail="screening">
+            <div class="card__top">
+              <div class="badge-row">
+                <span class="badge badge--buy">BUY · SAAS</span>
+                <span class="tool-name">Huniverse</span>
+              </div>
+              <h3>Screening &amp; Team Fit</h3>
+            </div>
+            <p class="card__text">Ogni candidatura arriva già letta su due assi — Fit Tecnico (evidenze reali nel CV e lacune da verificare) e Fit Culturale sulla mappa del team — con domande mirate pronte per il colloquio.</p>
+            <div class="card__detail" id="detail-screening" hidden></div>
+            <div class="card__foot">
+              <p class="micro">Calcolo deterministico · GDPR &amp; EU AI Act · Nessuno scarto automatico</p>
+              <button type="button" class="link-btn" aria-expanded="false" aria-controls="detail-screening" data-toggle-detail="screening">Vedi esempio</button>
+            </div>
+          </article>
+
+          <div class="h-arrow" aria-hidden="true"><span>→</span></div>
+
+          <article class="card card--clickable" data-detail="brief">
+            <div class="card__top">
+              <div class="badge-row">
+                <span class="badge badge--ai">BUILD · AI ISOLATO</span>
+                <span class="badge badge--human">HUMAN GATE</span>
+                <span class="tool-name">Wispr Flow → Structured Output</span>
+              </div>
+              <h3>Sintesi Colloqui &amp; Decisione</h3>
+            </div>
+            <p class="card__text">Dopo la call, l'intervistatore detta 60 secondi di note a caldo con Wispr Flow. Un micro-step AI le trasforma in un Hiring Brief strutturato (punti forti, rischi, esito). L'offerta parte solo su decisione umana.</p>
+            <div class="card__detail" id="detail-brief" hidden></div>
+            <div class="card__foot">
+              <p class="micro">Zero scorecard manuali · Offerta approvata da FA / CEO</p>
+              <button type="button" class="link-btn" aria-expanded="false" aria-controls="detail-brief" data-toggle-detail="brief">Vedi esempio</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Giunto: Single Interface -->
+      <div class="v-arrow" aria-hidden="true"></div>
+
+      <section class="interface" aria-labelledby="interface-title">
+        <div class="interface__row">
+          <div class="interface__text">
+            <p class="interface__label">SINGLE INTERFACE · CONTRATTO DATI</p>
+            <h2 id="interface-title" class="mono-title">HirePayload (JSON)</h2>
+            <p>Tutto ciò che viene prima dell'onboarding si ferma qui ed emette sempre questo stesso oggetto. Cambiare tool di recruiting o aggiungere un nuovo paese non rompe il flusso.</p>
+          </div>
+          <button type="button" class="btn btn--secondary" id="toggle-json" aria-expanded="false" aria-controls="payload-panel">Ispeziona JSON</button>
+        </div>
+        <div class="payload-panel" id="payload-panel" hidden>
+          <div class="payload-panel__bar">
+            <span class="mono">hire_payload.json</span>
+            <span class="payload-panel__hint">Evidenziati: i campi che cambiano con il paese</span>
+          </div>
+          <pre class="code" id="payload-code" aria-live="polite"></pre>
+        </div>
+      </section>
+
+      <div class="v-arrow" aria-hidden="true"></div>
+
+      <!-- 02 · Onboarding modulare -->
+      <section class="band" aria-labelledby="onboarding-title">
+        <div class="section-head">
+          <h2 id="onboarding-title">02 · Onboarding Modulare (Il collo di bottiglia risolto)</h2>
+          <p>Dalla Single Interface partono due binari in parallelo: il Core è identico per tutti, mentre l'Adapter si sostituisce in blocco in base alla sede.</p>
+        </div>
+
+        <div class="control-bar">
+          <div class="control-group">
+            <span class="control-label" id="country-label">Sede del neoassunto</span>
+            <div class="segmented" role="group" aria-labelledby="country-label" id="country-selector">
+              <!-- generato da app.js -->
+            </div>
+            <button type="button" class="seg-ghost" id="fourth-country" aria-expanded="false" aria-controls="fourth-note">+ 4° Paese (es. FR/DE)</button>
+          </div>
+          <div class="control-group">
+            <span class="control-label" id="scenario-label">Scenario</span>
+            <div class="segmented segmented--small" role="group" aria-labelledby="scenario-label" id="scenario-selector">
+              <button type="button" class="seg-btn" data-scenario="happy" aria-pressed="true">Happy Path</button>
+              <button type="button" class="seg-btn" data-scenario="blocker" aria-pressed="false">Simula documento mancante</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="note-banner" id="fourth-note" hidden role="status">
+          <p id="fourth-note-text"></p>
+          <button type="button" class="icon-btn" id="fourth-close" aria-label="Chiudi nota">×</button>
+        </div>
+
+        <div class="fork" aria-hidden="true">
+          <span class="fork__stem"></span>
+          <span class="fork__bar"></span>
+          <span class="fork__drop fork__drop--left"></span>
+          <span class="fork__drop fork__drop--right"></span>
+        </div>
+
+        <div class="rails">
+          <!-- Core -->
+          <article class="card rail rail--core" aria-labelledby="core-title">
+            <header class="rail__head">
+              <div class="rail__title-row">
+                <h3 id="core-title">Core Onboarding</h3>
+                <span class="badge badge--det">BUILD · DETERMINISTICO</span>
+              </div>
+              <p class="rail__sub">Uguale per Milano, Londra e Barcellona. Parte solo dopo l'approvazione finale.</p>
+            </header>
+            <ol class="core-steps" id="core-steps"></ol>
+          </article>
+
+          <!-- Country Adapter -->
+          <article class="card rail rail--adapter" id="adapter" aria-labelledby="adapter-title" aria-live="polite">
+            <header class="rail__head">
+              <div class="rail__title-row">
+                <h3 id="adapter-title"></h3>
+                <span class="badge badge--module">MODULO INTERCAMBIABILE</span>
+              </div>
+            </header>
+            <ol class="adapter-steps" id="adapter-steps"></ol>
+          </article>
+        </div>
+      </section>
+
+      <!-- 03 · Perché -->
+      <section class="band" aria-labelledby="why-title">
+        <div class="section-head">
+          <h2 id="why-title">03 · Perché questa architettura (Build vs. Buy)</h2>
+        </div>
+        <div class="why-grid">
+          <article class="card why">
+            <h3>Perché Huniverse (Buy, non Build)</h3>
+            <p>In Europa il recruiting AI rientra nell'AI Act ad alto rischio. Costruire in casa un agente che filtra CV significa mesi di manutenzione e rischi legali fuori dal core business. Comprare Huniverse dà subito doppia lettura (tecnica + team fit), domande mirate e calcolo deterministico compliant.</p>
+          </article>
+          <article class="card why">
+            <h3>Perché Wispr Flow + Structured Output</h3>
+            <p>In una startup veloce nessuno compila scorecard lunghe dopo i colloqui. Dettare 60 secondi a voce e ottenere un brief strutturato elimina l'attrito senza togliere la decisione ai founder.</p>
+          </article>
+          <article class="card why">
+            <h3>Perché Single Interface + Country Adapter</h3>
+            <p>Le suite enterprise (es. Workday) costano troppo e rallentano un team da 20–80 persone; costruire tutto da zero crea debito operativo. Disaccoppiare selezione e onboarding dietro un unico payload permette di aggiungere un nuovo paese scrivendo solo il suo adapter.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">Prototipo realizzato per Always Friday · Andrea Migliavacca</footer>
+  </div>
+</body>
+</html>
