@@ -5,14 +5,15 @@ import {
   COUNTRY_ORDER,
   COUNTRIES,
   CORE_STEPS,
-  ADAPTER_STEP_TEXT,
-  FOURTH_COUNTRY_NOTE,
-  UPSTREAM_DETAILS,
+  SELECTION_NODES,
+  BADGES,
+  WHY_CARDS,
+  DRAWER,
   EXECUTION_TIMELINE,
   EXECUTION_TOTAL_MS,
 } from "./data.js";
 
-/* ---------------- Stato ---------------- */
+/* ================= Stato ================= */
 
 const state = {
   country: "IT",
@@ -21,24 +22,30 @@ const state = {
   exec: "idle", // "idle" | "running" | "done"
   coreDone: new Set(),
   actionsDone: new Set(),
+  drawer: null, // chiave del nodo aperto, es. "compliance" o "core:m365"
 };
 let timers = [];
 let justReceived = false;
+let lastTrigger = null;
 
 const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const country = () => COUNTRIES[state.country];
 const isBlocked = () => state.scenario === "blocker" && !state.docReceived;
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/* ---------------- Icone ---------------- */
-
-const ICON = {
-  check: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  alert: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8v3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></svg>',
-  cross: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+const badge = (key) => {
+  const b = BADGES[key];
+  return `<span class="badge badge--${b.cls}">${b.label}</span>`;
 };
+
+/* ================= Icone ================= */
+
+const ARROW_DOWN = '<svg viewBox="0 0 10 18" aria-hidden="true"><path d="M5 0v13" stroke="currentColor" stroke-width="1.5"/><path d="M1 12l4 5 4-5z" fill="currentColor"/></svg>';
+const ARROW_RIGHT = '<svg viewBox="0 0 18 10" aria-hidden="true"><path d="M0 5h13" stroke="currentColor" stroke-width="1.5"/><path d="M12 1l5 4-5 4z" fill="currentColor"/></svg>';
+const arrowRight = `<span class="right" aria-hidden="true">${ARROW_RIGHT}</span>`;
 
 const FLAG = {
   IT: '<svg class="flag" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#CE2B37"/></svg>',
@@ -46,282 +53,410 @@ const FLAG = {
   UK: '<svg class="flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="uk-t"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><rect width="60" height="30" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#uk-t)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>',
 };
 
-/* ---------------- Upstream: dettagli inline ---------------- */
+/* ================= Helper di stato ================= */
 
-function renderUpstreamDetails() {
-  const s = UPSTREAM_DETAILS.screening;
-  $("#detail-screening").innerHTML = `
-    <p class="detail__caption">${esc(s.caption)}</p>
-    <dl class="detail__rows">
-      ${s.rows.map((r) => `<div><dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join("")}
-    </dl>
-    <p class="detail__foot">${esc(s.footnote)}</p>`;
+const STATUS_LABEL = { idle: "In attesa", running: "In corso…", done: "✓ Eseguito" };
 
-  const b = UPSTREAM_DETAILS.brief;
-  $("#detail-brief").innerHTML = `
-    <p class="detail__caption">${esc(b.caption)}</p>
-    <pre class="code">${jsonHTML(b.json)}</pre>
-    <p class="detail__foot">${esc(b.footnote)}</p>`;
+function itemStatus(isDone) {
+  if (isDone) return "done";
+  return state.exec === "running" ? "running" : "idle";
+}
+const st = (s, label = STATUS_LABEL[s]) => `<span class="st st--${s}">${label}</span>`;
+
+function nodeHTML({ open, label, cls = "", inner }) {
+  return `<div class="node ${cls}" data-node="${open}">
+    <button type="button" class="node__hit" data-open="${open}" aria-label="Apri dettagli: ${esc(label)}"></button>
+    ${inner}
+  </div>`;
 }
 
-function toggleDetail(key) {
-  const btn = $(`[data-toggle-detail="${key}"]`);
-  const panel = $(`#detail-${key}`);
-  const open = btn.getAttribute("aria-expanded") !== "true";
-  btn.setAttribute("aria-expanded", String(open));
-  btn.textContent = open ? "Chiudi esempio" : "Vedi esempio";
-  panel.hidden = !open;
+/* ================= Render: top bar ================= */
+
+function renderControls() {
+  $("#country-selector").innerHTML =
+    COUNTRY_ORDER.map(
+      (code) =>
+        `<button type="button" class="seg-btn" data-country="${code}" aria-pressed="${code === state.country}" aria-label="${esc(COUNTRIES[code].adapterTitle.replace("Country Adapter · ", ""))}">${FLAG[code]}${code}</button>`
+    ).join("") +
+    `<button type="button" class="seg-btn seg-btn--add" data-open="fourth" aria-expanded="false" aria-label="Aggiungere un quarto paese">+ 4°</button>`;
 }
 
-/* ---------------- JSON ---------------- */
+function syncControls() {
+  $$("[data-country]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.country === state.country)));
+  $$("[data-scenario]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scenario === state.scenario)));
+  $(".seg-btn--add").setAttribute("aria-expanded", String(state.drawer === "fourth"));
+  $("#reset-btn").hidden = state.exec !== "done";
+}
 
-function jsonValue(v) {
-  if (Array.isArray(v)) {
-    return `<span class="j-punc">[</span>${v.map((x) => jsonValue(x)).join('<span class="j-punc">, </span>')}<span class="j-punc">]</span>`;
+/* ================= Render: canvas ================= */
+
+function renderSelection() {
+  $("#selection-nodes").innerHTML = SELECTION_NODES.map(
+    (n, i) =>
+      (i ? `<span class="down" aria-hidden="true">${ARROW_DOWN}</span>` : "") +
+      nodeHTML({
+        open: n.id,
+        label: n.title,
+        inner: `${badge(n.badge)}<p class="node__title">${esc(n.title)}</p><p class="node__line">${esc(n.line)}</p>`,
+      })
+  ).join("");
+}
+
+function renderPayloadChip(flash = false) {
+  const chip = $("#payload-chip");
+  chip.textContent = `{ ${country().code} · ${country().hire.office} }`;
+  if (flash) {
+    chip.classList.remove("flash");
+    void chip.offsetWidth;
+    chip.classList.add("flash");
   }
-  return `<span class="j-str">"${esc(v)}"</span>`;
 }
 
-function jsonHTML(obj, keys = Object.keys(obj), { highlight = [], flash = false } = {}) {
+function renderCore() {
+  $("#core-nodes").innerHTML = CORE_STEPS.map((s, i) => {
+    const status = itemStatus(state.coreDone.has(s.id));
+    return (
+      (i ? arrowRight : "") +
+      nodeHTML({
+        open: `core:${s.id}`,
+        label: s.title,
+        cls: status === "done" ? "node--done" : "",
+        inner: `<p class="node__title">${esc(s.title)}</p>
+          <p class="node__line${s.mono ? " mono" : ""}">${esc(s.line)}</p>
+          <div class="foot">${st(status)}</div>`,
+      })
+    );
+  }).join("");
+}
+
+function renderAdapter() {
+  const c = country();
+  const blocked = isBlocked();
+  const running = state.exec === "running";
+  const done = state.exec === "done";
+
+  $("#adapter-title").textContent = c.adapterTitle;
+  $("#adapter-hire").textContent = c.hire.short;
+
+  const chips = c.docs
+    .map((d) => {
+      if (d.blocker && blocked) return `<span class="chip chip--missing" title="${esc(d.label)} mancante">${esc(d.short)} ✕</span>`;
+      const pop = d.blocker && justReceived ? " chip--received" : "";
+      return `<span class="chip chip--ok${pop}" title="${esc(d.label)}">${esc(d.short)} ✓</span>`;
+    })
+    .join("");
+
+  const intake = nodeHTML({
+    open: "intake",
+    label: "Intake AI",
+    inner: `<div class="node__top"><span class="node__num">1</span>${badge("aiRead")}</div>
+      <p class="node__title">Intake AI</p>
+      <div class="chips">${chips}</div>`,
+  });
+
+  const compliance = nodeHTML({
+    open: "compliance",
+    label: "Compliance",
+    cls: blocked ? "node--blocked" : "node--done",
+    inner: `<div class="node__top"><span class="node__num">2</span>${badge(blocked ? "block" : "code")}</div>
+      <p class="node__title">Compliance</p>
+      <div class="foot">${
+        blocked
+          ? `${st("block", "✕ Bloccato")}<button type="button" class="btn btn--danger inline-action" data-action="receive">Risolvi</button>`
+          : st("done", "✓ Regole locali OK")
+      }</div>`,
+  });
+
+  const gateFoot = done
+    ? st("done", "✓ Eseguito · key verificata")
+    : `<button type="button" class="btn btn--primary btn--block" data-action="approve" ${blocked || running ? "disabled" : ""} ${blocked ? 'title="Risolvi prima il blocco compliance"' : ""}>${running ? "In esecuzione…" : "Approva e Avvia"}</button>`;
+
+  const gate = nodeHTML({
+    open: "gate",
+    label: "Human Gate",
+    cls: done ? "node--done" : "",
+    inner: `<div class="node__top"><span class="node__num">3</span>${badge("human")}</div>
+      <p class="node__title">Human Gate</p>
+      <p class="node__line">${blocked ? "In attesa della compliance" : "Conferma finale"}</p>
+      <div class="foot">${gateFoot}</div>`,
+  });
+
+  const allActionsDone = state.actionsDone.size === c.actions.length;
+  const handoff = nodeHTML({
+    open: "handoff",
+    label: "Handoff",
+    cls: allActionsDone ? "node--done" : "",
+    inner: `<div class="node__top"><span class="node__num">4</span>${badge("saasApi")}</div>
+      <p class="node__title">Handoff</p>
+      <ul class="mini-list">${c.actions
+        .map((a, i) => `<li><span class="mini-list__label">${esc(a.short)}</span>${st(itemStatus(state.actionsDone.has(i)))}</li>`)
+        .join("")}</ul>`,
+  });
+
+  $("#adapter-nodes").innerHTML = [intake, compliance, gate, handoff].join(arrowRight);
+}
+
+function renderWhy() {
+  $("#why-grid").innerHTML = WHY_CARDS.map(
+    (w) => `<article class="why-card"><h3>${esc(w.title)}</h3><p>${esc(w.text)}</p></article>`
+  ).join("");
+}
+
+/* ================= Frecce SVG tra le colonne ================= */
+
+function drawWires() {
+  const svg = $("#wires");
+  if (getComputedStyle(svg).display === "none") return;
+  const base = $("#canvas").getBoundingClientRect();
+  const r = (el) => {
+    const b = el.getBoundingClientRect();
+    return { l: b.left - base.left, r: b.right - base.left, t: b.top - base.top, b: b.bottom - base.top, cy: b.top - base.top + b.height / 2 };
+  };
+  const sel = r($(".col--select"));
+  const iface = r($("#payload-node"));
+  const core = r($("#core-lane"));
+  const adapter = r($("#adapter-lane"));
+
+  const curve = (x1, y1, x2, y2) => {
+    const dx = Math.max(12, (x2 - x1) / 2);
+    return `<path d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2 - 6},${y2}"/>
+      <path class="wire-head" d="M${x2 - 7},${y2 - 4} L${x2},${y2} L${x2 - 7},${y2 + 4} Z"/>`;
+  };
+  const y = (a, b) => Math.max(b.t + 12, Math.min(b.b - 12, a));
+
+  svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+  svg.innerHTML =
+    curve(sel.r, y(iface.cy, sel), iface.l, iface.cy) +
+    curve(iface.r, iface.cy - 10, core.l, core.cy) +
+    curve(iface.r, iface.cy + 10, adapter.l, adapter.cy);
+}
+
+/* ================= Drawer ================= */
+
+function jsonHTML(obj, keys = Object.keys(obj), highlight = []) {
+  const val = (v) =>
+    Array.isArray(v)
+      ? `<span class="j-punc">[</span>${v.map(val).join('<span class="j-punc">, </span>')}<span class="j-punc">]</span>`
+      : `<span class="j-str">"${esc(v)}"</span>`;
   const lines = keys.map((k, i) => {
     const comma = i < keys.length - 1 ? '<span class="j-punc">,</span>' : "";
-    const body = `<span class="j-key">"${esc(k)}"</span><span class="j-punc">: </span>${jsonValue(obj[k])}${comma}`;
-    if (highlight.includes(k)) {
-      return `  <span class="j-line j-line--country${flash ? " j-line--flash" : ""}">${body}</span>`;
-    }
-    return `  ${body}`;
+    const body = `<span class="j-key">"${esc(k)}"</span><span class="j-punc">: </span>${val(obj[k])}${comma}`;
+    return `  ${highlight.includes(k) ? `<span class="j-hl">${body}</span>` : body}`;
   });
   return `<span class="j-punc">{</span>\n${lines.join("\n")}\n<span class="j-punc">}</span>`;
 }
 
-function renderPayload(flash = false) {
+function payloadObject() {
   const h = country().hire;
-  const payload = {
-    ...COMMON_PAYLOAD,
-    full_name: h.full_name,
-    role: h.role,
-    country: h.country,
-    office: h.office,
-  };
-  $("#payload-code").innerHTML = jsonHTML(payload, PAYLOAD_KEYS, { highlight: COUNTRY_SPECIFIC_KEYS, flash });
+  return { ...COMMON_PAYLOAD, full_name: h.full_name, role: h.role, country: h.country, office: h.office };
 }
 
-/* ---------------- Controlli ---------------- */
+const sec = (title, html) => `<section class="d-sec"><h3>${title}</h3>${html}</section>`;
+const why = (text) => `<section class="d-sec d-why"><h3>Perché questa scelta</h3><p>${esc(text)}</p></section>`;
 
-function renderCountrySelector() {
-  $("#country-selector").innerHTML = COUNTRY_ORDER.map((code) => {
-    const c = COUNTRIES[code];
-    return `<button type="button" class="seg-btn" data-country="${code}" aria-pressed="${code === state.country}">${FLAG[code]}<span>${esc(c.selectorLabel)}</span></button>`;
-  }).join("");
+function callsHTML(items, focusIdx = -1) {
+  return `<ul class="d-calls">${items
+    .map(
+      (it, i) => `<li class="d-call${it.status === "done" ? " d-call--done" : ""}${i === focusIdx ? " is-focus" : ""}">
+        <div class="d-call__top"><span class="d-call__title">${esc(it.title)}</span>${st(it.status)}</div>
+        <span class="d-call__text">${esc(it.text)}</span>
+        <span class="d-call__api">${esc(it.api)}</span>
+      </li>`
+    )
+    .join("")}</ul>
+    <p class="d-hint">Ogni chiamata porta l'header <span class="mono">Idempotency-Key: ${esc(COMMON_PAYLOAD.idempotency_key)}</span>.</p>`;
 }
 
-function syncPressed() {
-  document.querySelectorAll("[data-country]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.country === state.country)));
-  document.querySelectorAll("[data-scenario]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scenario === state.scenario)));
-}
-
-/* ---------------- Status helpers ---------------- */
-
-function itemStatus(isDone) {
-  if (isDone) return "done";
-  if (state.exec === "running") return "running";
-  return "idle";
-}
-
-const STATUS_LABEL = {
-  idle: "In attesa di approvazione",
-  running: "In esecuzione…",
-  done: "Eseguito",
-};
-
-const statusHTML = (s) => `<span class="status status--${s}">${STATUS_LABEL[s]}</span>`;
-
-function markerHTML(kind, label) {
-  if (kind === "done") return `<span class="marker marker--done">${ICON.check}</span>`;
-  if (kind === "blocked") return `<span class="marker marker--blocked">${ICON.cross}</span>`;
-  return `<span class="marker marker--${kind}">${label}</span>`;
-}
-
-/* ---------------- Core ---------------- */
-
-function coreStepHTML(step, i) {
-  const s = itemStatus(state.coreDone.has(step.id));
-  return `<li class="core-step" data-core="${step.id}">
-    ${markerHTML(s === "done" ? "done" : s === "running" ? "running" : "idle", i + 1)}
-    <div>
-      <p class="core-step__title">${esc(step.title)}</p>
-      <p class="core-step__text">${step.text}</p>
-      ${s === "done" ? `<p class="core-step__resolved">${esc(step.resolved(country()))}</p>` : ""}
-      ${statusHTML(s)}
-    </div>
-  </li>`;
-}
-
-function renderCore() {
-  $("#core-steps").innerHTML = CORE_STEPS.map(coreStepHTML).join("");
-}
-
-function updateCoreStep(id) {
-  const i = CORE_STEPS.findIndex((s) => s.id === id);
-  const el = $(`[data-core="${id}"]`);
-  if (el) el.outerHTML = coreStepHTML(CORE_STEPS[i], i);
-}
-
-/* ---------------- Country Adapter ---------------- */
-
-function chipsHTML(c) {
-  return c.docs
-    .map((d) => {
-      const missing = d.blocker && isBlocked();
-      if (missing) {
-        return `<span class="chip chip--missing">${ICON.cross}${esc(d.label)}<span class="chip__tag">Mancante</span></span>`;
-      }
-      const pop = d.blocker && justReceived ? " chip--received" : "";
-      return `<span class="chip chip--ok${pop}">${ICON.check}${esc(d.label)}</span>`;
-    })
-    .join("");
-}
-
-function actionHTML(a, i) {
-  const s = itemStatus(state.actionsDone.has(i));
-  return `<li class="action${s === "done" ? " action--done" : ""}" data-action-id="${i}">
-    <span><span class="action__tool">${esc(a.tool)}</span> ${a.text}</span>
-    ${statusHTML(s)}
-  </li>`;
-}
-
-function gateControlsHTML(c) {
+function approveBlock() {
   if (state.exec === "done") {
-    return `<div class="done-row">
-      <span class="done-badge">${ICON.check}Eseguito · Idempotency Key verificata</span>
-      <span class="done-key">${esc(COMMON_PAYLOAD.idempotency_key)}</span>
-      <button type="button" class="btn btn--ghost btn--small" data-action="reset">Reset simulazione</button>
-    </div>`;
+    return `<p class="d-ok">✓ Eseguito · Idempotency Key verificata<br><span class="mono">${esc(COMMON_PAYLOAD.idempotency_key)}</span></p>`;
   }
   const blocked = isBlocked();
-  const running = state.exec === "running";
-  const hint = blocked
-    ? `<span class="gate-hint gate-hint--block" id="gate-hint">Risolvi prima il blocco compliance</span>`
-    : running
-      ? `<span class="gate-hint" id="gate-hint">Esecuzione in corso su Core e Adapter…</span>`
-      : `<span class="gate-hint" id="gate-hint">Avvia ${c.actions.length} azioni esterne + ${CORE_STEPS.length} step del Core</span>`;
-  return `<div class="gate-actions">
-    <button type="button" class="btn btn--primary" data-action="approve" aria-describedby="gate-hint" ${blocked || running ? "disabled" : ""}>Approva e Avvia Onboarding</button>
-    ${hint}
-  </div>`;
+  return `<button type="button" class="btn btn--primary btn--block" data-action="approve" ${blocked || state.exec === "running" ? "disabled" : ""}>${state.exec === "running" ? "In esecuzione…" : "Approva e Avvia Onboarding"}</button>
+    ${blocked ? '<p class="d-hint d-hint--err">Risolvi prima il blocco compliance.</p>' : ""}`;
 }
 
-function renderAdapter({ quiet = false } = {}) {
+function drawerContent(key) {
   const c = country();
-  const blocked = isBlocked();
-  const execStarted = state.exec !== "idle";
-  const allActionsDone = state.actionsDone.size === c.actions.length;
+  const [id, focus] = key.split(":");
+  const d = DRAWER[id];
+  let body = sec("Cosa fa", `<p>${esc(d.what)}</p>`);
 
-  const step2Body = blocked
-    ? `<div class="blocker" role="alert">
-        <p class="blocker__title">${ICON.alert}<span>${esc(c.blockTitle)}</span></p>
-        <div class="reminder">
-          <p class="reminder__label">Bozza promemoria pronta per il candidato</p>
-          <p class="reminder__text" lang="${c.reminderLang}">“${esc(c.reminder)}”</p>
-          <div class="reminder__meta">
-            <span class="micro">Bozza preparata dall'adapter, inviata solo dal referente.</span>
-            <button type="button" class="btn btn--secondary btn--small" data-action="receive">Simula ricezione documento</button>
-          </div>
-        </div>
-      </div>`
-    : `<p class="banner banner--ok">${ICON.check}<span>${esc(ADAPTER_STEP_TEXT.gateOk)}</span></p>`;
-
-  const steps = [
-    {
-      kicker: "Step 1",
-      title: "Document Intake Agent",
-      badge: '<span class="badge badge--ai">BUILD · AI ISOLATO</span>',
-      marker: markerHTML("done"),
-      body: `<p class="adapter-step__text">${esc(ADAPTER_STEP_TEXT.intake)}</p>
-             <div class="chips" aria-label="Documenti richiesti">${chipsHTML(c)}</div>`,
-    },
-    {
-      kicker: "Step 2",
-      title: "Deterministic Compliance Gate",
-      badge: blocked
-        ? '<span class="badge badge--block">BLOCCO COMPLIANCE</span>'
-        : '<span class="badge badge--det">BUILD · DETERMINISTICO</span>',
-      marker: markerHTML(blocked ? "blocked" : "done"),
-      body: `<p class="rule"><span class="rule__label">regola_${c.code.toLowerCase()} · codice, zero AI</span>${esc(c.rule)}</p>${step2Body}`,
-    },
-    {
-      kicker: "Step 3",
-      title: "Human-in-the-Loop Gate",
-      badge: '<span class="badge badge--human">HUMAN GATE</span>',
-      marker: markerHTML(execStarted ? "done" : blocked ? "idle" : "active", 3),
-      body: `<p class="adapter-step__text">${esc(ADAPTER_STEP_TEXT.human)}</p>
-        <dl class="summary">
+  switch (id) {
+    case "huniverse": {
+      const e = d.example;
+      body += sec(
+        e.caption,
+        `<div class="d-card">
+          <div class="d-scores">${e.scores
+            .map((s) => `<div class="d-score d-score--${s.tone}"><span>${esc(s.label)}</span><strong>${esc(s.value)}</strong></div>`)
+            .join("")}</div>
+          <div><p class="d-k">Evidenza nel CV</p><p class="d-v">${esc(e.evidence)}</p></div>
+          <div><p class="d-k">Da verificare</p><p class="d-v">${esc(e.gap)}</p></div>
+          <div><p class="d-k">Domande suggerite per la call</p><ol class="d-ol">${e.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol></div>
+        </div>`
+      );
+      break;
+    }
+    case "wispr":
+      body += sec(
+        "Nota vocale → Hiring Brief",
+        `<p class="d-quote">${esc(d.voice)}</p><p class="d-arrow" aria-hidden="true">↓</p><pre class="code">${jsonHTML(d.brief)}</pre>`
+      );
+      break;
+    case "offer":
+      body += sec("Passaggio", `<dl class="d-facts">${d.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`);
+      break;
+    case "payload":
+      body += sec(
+        `JSON live · ${esc(c.code)}`,
+        `<pre class="code">${jsonHTML(payloadObject(), PAYLOAD_KEYS, COUNTRY_SPECIFIC_KEYS)}</pre><p class="d-hint">Evidenziati i campi che cambiano con il paese.</p>`
+      );
+      body += sec("idempotency_key", `<p>${esc(d.idempotency)}</p>`);
+      break;
+    case "core":
+      body += sec(
+        "Chiamate API eseguite dopo l'approvazione",
+        callsHTML(
+          CORE_STEPS.map((s) => ({ title: s.title, text: s.detail, api: s.call(c), status: itemStatus(state.coreDone.has(s.id)) })),
+          CORE_STEPS.findIndex((s) => s.id === focus)
+        )
+      );
+      break;
+    case "intake":
+      body += sec(
+        "Permessi",
+        `<div class="d-perm">
+          <div class="yes"><p class="d-k">Può</p><ul>${d.can.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div class="no"><p class="d-k">Non può</p><ul>${d.cannot.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        </div>`
+      );
+      body += sec(
+        `Documenti richiesti · ${esc(c.code)}`,
+        `<ul class="d-docs">${c.docs
+          .map((doc) => {
+            const missing = doc.blocker && isBlocked();
+            return `<li><span>${esc(doc.label)}${doc.blocker ? ' <span class="d-k">· bloccante</span>' : ""}</span>${
+              missing ? '<span class="chip chip--missing">✕ Mancante</span>' : '<span class="chip chip--ok">✓ Letto</span>'
+            }</li>`;
+          })
+          .join("")}</ul>`
+      );
+      break;
+    case "compliance":
+      body += sec(
+        `Regola deterministica · ${esc(c.code)}`,
+        `<p class="d-rule"><span class="mono">regola_${c.code.toLowerCase()} · codice, zero AI</span>${esc(c.rule)}</p>`
+      );
+      body += sec(
+        "Esito",
+        isBlocked()
+          ? `<div class="d-block">
+              <p class="d-block__title">${esc(c.blockTitle)}</p>
+              <div class="d-block__body">
+                <p class="d-k">Bozza promemoria pronta per il candidato</p>
+                <p class="d-mail" lang="${c.reminderLang}">“${esc(c.reminder)}”</p>
+                <button type="button" class="btn btn--ghost btn--block" data-action="receive">Simula ricezione documento</button>
+              </div>
+            </div>`
+          : `<p class="d-ok">✓ ${esc(d.ok)}</p>`
+      );
+      break;
+    case "gate":
+      body += sec(
+        "Riepilogo da confermare",
+        `<dl class="d-summary">
           <div><dt>Neoassunto</dt><dd>${esc(c.hire.full_name)}</dd></div>
           <div><dt>Ruolo</dt><dd>${esc(c.hire.role)}</dd></div>
           <div><dt>Sede</dt><dd>${esc(c.hire.office)}</dd></div>
           <div><dt>Inizio</dt><dd>${esc(COMMON_PAYLOAD.start_date)}</dd></div>
-        </dl>
-        ${gateControlsHTML(c)}`,
-    },
-    {
-      kicker: "Step 4",
-      title: "Contract & Local Handoff",
-      badge: '<span class="badge badge--buy">BUY · SAAS API</span>',
-      marker: markerHTML(allActionsDone ? "done" : state.exec === "running" ? "running" : "idle", 4),
-      body: `<ul class="actions">${c.actions.map(actionHTML).join("")}</ul>`,
-    },
-  ];
+        </dl>`
+      );
+      body += sec(
+        "Al click parte",
+        `<ol class="d-steps">${[...c.actions.map((a) => a.tool), ...CORE_STEPS.map((s) => `Core · ${s.title}`)]
+          .map((x) => `<li>${esc(x)}</li>`)
+          .join("")}</ol>`
+      );
+      body += `<div>${approveBlock()}</div>`;
+      break;
+    case "handoff":
+      body += sec(
+        `Chiamate API · ${esc(c.code)}`,
+        callsHTML(c.actions.map((a, i) => ({ title: a.tool, text: a.text, api: a.call, status: itemStatus(state.actionsDone.has(i)) })))
+      );
+      break;
+    case "fourth":
+      body += sec("Le 4 regole locali di un nuovo adapter", `<ol class="d-steps">${d.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ol>`);
+      body += sec("Non cambiano", `<p>${esc(d.unchanged)}</p>`);
+      break;
+  }
+  return { badge: badge(d.badge), title: d.title, body: body + why(d.why) };
+}
 
-  const focusedAction = document.activeElement?.dataset?.action;
+function renderDrawer() {
+  if (!state.drawer) return;
+  const { badge: b, title, body } = drawerContent(state.drawer);
+  $("#drawer-badge").innerHTML = b;
+  $("#drawer-title").textContent = title;
+  $("#drawer-body").innerHTML = body;
+}
 
-  const adapter = $("#adapter");
-  adapter.classList.toggle("quiet", quiet);
-  $("#adapter-title").textContent = c.adapterTitle;
-  $("#adapter-steps").innerHTML = steps
-    .map(
-      (s, i) => `<li class="adapter-step" data-step="${i + 1}">
-        ${s.marker}
-        <div class="adapter-step__body">
-          <div class="adapter-step__head">
-            <span class="step-kicker">${s.kicker}</span>
-            <span class="adapter-step__title">${s.title}</span>
-            ${s.badge}
-          </div>
-          ${s.body}
-        </div>
-      </li>`
-    )
-    .join("");
+function syncSelected() {
+  $$(".node").forEach((n) => n.classList.toggle("is-selected", n.dataset.node === state.drawer));
+}
 
-  // Mantieni il focus da tastiera sul controllo equivalente dopo il re-render.
-  if (focusedAction) {
-    const next =
-      $(`[data-action="${focusedAction}"]:not(:disabled)`) ||
-      $('[data-action="reset"]') ||
-      $('[data-action="approve"]:not(:disabled)');
+function openDrawer(key, trigger) {
+  const switching = state.drawer !== null;
+  state.drawer = key;
+  lastTrigger = trigger || null;
+  renderDrawer();
+  const drawer = $("#drawer");
+  drawer.inert = false;
+  drawer.classList.add("is-open");
+  syncSelected();
+  syncControls();
+  if (!switching) $("#drawer-close").focus({ preventScroll: true });
+  $("#drawer-body").scrollTop = 0;
+}
+
+function closeDrawer() {
+  if (!state.drawer) return;
+  state.drawer = null;
+  const drawer = $("#drawer");
+  drawer.classList.remove("is-open");
+  drawer.inert = true;
+  syncSelected();
+  syncControls();
+  if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
+}
+
+/* ================= Render globale ================= */
+
+function renderAll() {
+  // Ripristina il focus da tastiera dopo il re-render dei nodi.
+  const a = document.activeElement;
+  const focusKey = a?.dataset?.action ? `[data-action="${a.dataset.action}"]` : a?.dataset?.open ? `[data-open="${a.dataset.open}"]` : null;
+  const focusInDrawer = a && $("#drawer").contains(a);
+
+  renderCore();
+  renderAdapter();
+  renderDrawer();
+  syncControls();
+  syncSelected();
+
+  if (focusKey && !document.activeElement?.isConnected) {
+    const scope = focusInDrawer ? $("#drawer") : document;
+    const next = $(`${focusKey}:not(:disabled)`, scope) || (focusInDrawer ? $("#drawer-close") : null);
     next?.focus({ preventScroll: true });
   }
 }
 
-function updateAction(i) {
-  const el = $(`[data-action-id="${i}"]`);
-  if (el) el.outerHTML = actionHTML(country().actions[i], i);
-  const allDone = state.actionsDone.size === country().actions.length;
-  if (allDone) {
-    const marker = $('[data-step="4"] .marker');
-    if (marker) marker.outerHTML = markerHTML("done");
-  }
-}
-
-/* ---------------- Azioni ---------------- */
-
-function clearTimers() {
-  timers.forEach(clearTimeout);
-  timers = [];
-}
+/* ================= Azioni ================= */
 
 function resetExecution() {
-  clearTimers();
+  timers.forEach(clearTimeout);
+  timers = [];
   state.exec = "idle";
   state.docReceived = false;
   state.coreDone.clear();
@@ -329,144 +464,122 @@ function resetExecution() {
 }
 
 function pulseAdapter() {
-  const el = $("#adapter");
-  el.classList.remove("is-swapping");
-  void el.offsetWidth; // riavvia l'animazione
-  el.classList.add("is-swapping");
+  const lane = $("#adapter-lane");
+  lane.classList.remove("is-swapping");
+  void lane.offsetWidth;
+  lane.classList.add("is-swapping");
 }
 
 function setCountry(code) {
-  if (code === state.country && state.exec === "idle" && !state.docReceived) return;
-  const changed = code !== state.country;
+  if (code === state.country) return;
   state.country = code;
   resetExecution();
-  syncPressed();
-  renderPayload(changed);
-  renderCore();
-  renderAdapter();
+  renderPayloadChip(true);
+  renderAll();
   pulseAdapter();
 }
 
 function setScenario(s) {
-  if (s === state.scenario && state.exec === "idle" && !state.docReceived) return;
+  if (s === state.scenario) return;
   state.scenario = s;
   resetExecution();
-  syncPressed();
-  renderCore();
-  renderAdapter();
+  renderAll();
   pulseAdapter();
 }
 
 function receiveDocument() {
+  if (!isBlocked()) return;
   state.docReceived = true;
   justReceived = true;
-  renderAdapter();
+  renderAll();
   justReceived = false;
 }
 
 function approve() {
   if (isBlocked() || state.exec !== "idle") return;
   state.exec = "running";
-  renderCore();
-  renderAdapter({ quiet: true });
-
+  renderAll();
   for (const ev of EXECUTION_TIMELINE) {
     timers.push(
       setTimeout(() => {
-        if (ev.target === "core") {
-          state.coreDone.add(ev.id);
-          updateCoreStep(ev.id);
-        } else {
-          state.actionsDone.add(ev.id);
-          updateAction(ev.id);
-        }
+        (ev.target === "core" ? state.coreDone : state.actionsDone).add(ev.id);
+        renderAll();
       }, ev.at)
     );
   }
   timers.push(
     setTimeout(() => {
       state.exec = "done";
-      CORE_STEPS.forEach((s) => state.coreDone.add(s.id));
-      country().actions.forEach((_, i) => state.actionsDone.add(i));
-      renderCore();
-      renderAdapter({ quiet: true });
+      renderAll();
     }, EXECUTION_TOTAL_MS)
   );
 }
 
-function resetSimulation() {
+function reset() {
   resetExecution();
-  renderCore();
-  renderAdapter();
+  renderAll();
   $('[data-action="approve"]')?.focus({ preventScroll: true });
 }
 
-/* ---------------- Eventi ---------------- */
+/* ================= Eventi ================= */
 
 function bindEvents() {
-  $("#country-selector").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-country]");
-    if (b) setCountry(b.dataset.country);
-  });
+  document.addEventListener("click", (e) => {
+    const t = e.target;
 
-  $("#scenario-selector").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-scenario]");
-    if (b) setScenario(b.dataset.scenario);
-  });
+    const countryBtn = t.closest("[data-country]");
+    if (countryBtn) return setCountry(countryBtn.dataset.country);
 
-  $("#adapter").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-action]");
-    if (!b || b.disabled) return;
-    if (b.dataset.action === "receive") receiveDocument();
-    if (b.dataset.action === "approve") approve();
-    if (b.dataset.action === "reset") resetSimulation();
-  });
+    const scenarioBtn = t.closest("[data-scenario]");
+    if (scenarioBtn) return setScenario(scenarioBtn.dataset.scenario);
 
-  // Card della selezione: click sulla card o sul bottone.
-  document.querySelectorAll("[data-detail]").forEach((card) => {
-    card.addEventListener("click", (e) => {
-      if (e.target.closest(".card__detail")) return;
-      toggleDetail(card.dataset.detail);
-    });
-  });
-
-  const jsonBtn = $("#toggle-json");
-  jsonBtn.addEventListener("click", () => {
-    const open = jsonBtn.getAttribute("aria-expanded") !== "true";
-    jsonBtn.setAttribute("aria-expanded", String(open));
-    jsonBtn.textContent = open ? "Nascondi JSON" : "Ispeziona JSON";
-    $("#payload-panel").hidden = !open;
-  });
-
-  const fourthBtn = $("#fourth-country");
-  const fourthNote = $("#fourth-note");
-  const setFourth = (open) => {
-    fourthBtn.setAttribute("aria-expanded", String(open));
-    fourthNote.hidden = !open;
-  };
-  fourthBtn.addEventListener("click", () => setFourth(fourthNote.hidden));
-  $("#fourth-close").addEventListener("click", () => {
-    setFourth(false);
-    fourthBtn.focus();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !fourthNote.hidden) {
-      setFourth(false);
-      fourthBtn.focus();
+    const action = t.closest("[data-action]");
+    if (action) {
+      if (action.disabled) return;
+      if (action.dataset.action === "receive") receiveDocument();
+      if (action.dataset.action === "approve") approve();
+      return;
     }
+
+    const opener = t.closest("[data-open]");
+    if (opener) {
+      const key = opener.dataset.open;
+      if (state.drawer === key) return closeDrawer();
+      return openDrawer(key, opener);
+    }
+
+    if (t.closest("#drawer-close")) return closeDrawer();
+
+    // Clic fuori dal drawer (ma non sui controlli della top bar): chiudi.
+    if (state.drawer && !t.closest("#drawer") && !t.closest(".topbar")) closeDrawer();
   });
+
+  $("#reset-btn").addEventListener("click", reset);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.drawer) closeDrawer();
+  });
+
+  $("#adapter-lane").addEventListener("animationend", (e) => {
+    if (e.animationName === "lane-pulse") e.currentTarget.classList.remove("is-swapping");
+  });
+
+  const ro = new ResizeObserver(() => drawWires());
+  ro.observe($("#canvas"));
+  ["#payload-node", "#core-lane", "#adapter-lane"].forEach((s) => ro.observe($(s)));
+  document.fonts?.ready.then(drawWires);
 }
 
-/* ---------------- Init ---------------- */
+/* ================= Init ================= */
 
 function init() {
-  $("#fourth-note-text").textContent = FOURTH_COUNTRY_NOTE;
-  renderUpstreamDetails();
-  renderCountrySelector();
-  renderPayload();
-  renderCore();
-  renderAdapter();
+  renderControls();
+  renderSelection();
+  renderPayloadChip();
+  renderWhy();
+  renderAll();
   bindEvents();
+  drawWires();
 }
 
 init();
