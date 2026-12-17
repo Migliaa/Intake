@@ -285,6 +285,7 @@ function drawerContent(key) {
   switch (id) {
     case "huniverse": {
       const e = d.example;
+      body += sec("Cosa gestisce in un unico posto", `<ul class="d-list">${d.manages.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>`);
       body += sec(
         e.caption,
         `<div class="d-card">
@@ -300,9 +301,16 @@ function drawerContent(key) {
     }
     case "wispr":
       body += sec(
+        "Come si configura per posizione",
+        `<div class="d-config">${d.config
+          .map(([role, flow]) => `<div class="d-config__row"><span class="d-config__role">${esc(role)}</span><span>${esc(flow)}</span></div>`)
+          .join("")}</div><p class="d-hint">${esc(d.configNote)}</p>`
+      );
+      body += sec(
         "Nota vocale → Hiring Brief",
         `<p class="d-quote">${esc(d.voice)}</p><p class="d-arrow" aria-hidden="true">↓</p><pre class="code">${jsonHTML(d.brief)}</pre>`
       );
+      body += sec("Automazione AI &amp; Eval/Observability", `<p>${esc(d.eval)}</p>`);
       break;
     case "offer":
       body += sec("Passaggio", `<dl class="d-facts">${d.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`);
@@ -391,7 +399,9 @@ function drawerContent(key) {
       body += sec("Non cambiano", `<p>${esc(d.unchanged)}</p>`);
       break;
   }
-  return { badge: badge(d.badge), title: d.title, body: body + why(d.why) };
+  // Per l'Intake la sezione Eval va in fondo, dopo la motivazione.
+  const tail = id === "intake" ? sec("Eval &amp; Observability", `<p>${esc(d.eval)}</p>`) : "";
+  return { badge: badge(d.badge), title: d.title, body: body + why(d.why) + tail };
 }
 
 function renderDrawer() {

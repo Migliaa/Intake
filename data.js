@@ -157,8 +157,8 @@ export const CORE_STEPS = [
 ];
 
 export const SELECTION_NODES = [
-  { id: "huniverse", title: "Huniverse", badge: "buy", line: "Fit tecnico + team fit · AI Act" },
-  { id: "wispr", title: "Colloqui + Wispr Flow", badge: "ai", line: "Note vocali → Hiring Brief" },
+  { id: "huniverse", title: "Huniverse (ATS & Screening)", badge: "buyAts", line: "Pre-screening CV, Team Fit & Talent Pool" },
+  { id: "wispr", title: "Iter Colloqui + Wispr Flow", badge: "flex", line: "N fasi per ruolo · Note vocali → Brief" },
   { id: "offer", title: "Decisione Offerta", badge: "human", line: "Approvazione FA / CEO" },
 ];
 
@@ -166,6 +166,8 @@ export const SELECTION_NODES = [
 export const BADGES = {
   buy: { cls: "buy", label: "BUY" },
   buySaas: { cls: "buy", label: "BUY · SAAS" },
+  buyAts: { cls: "buy", label: "BUY · ATS + AI" },
+  flex: { cls: "ai", label: "MODULO FLESSIBILE · AI" },
   saasApi: { cls: "buy", label: "SAAS API" },
   ai: { cls: "ai", label: "AI" },
   aiIsolated: { cls: "ai", label: "BUILD · AI ISOLATO" },
@@ -181,15 +183,15 @@ export const BADGES = {
 
 export const WHY_CARDS = [
   {
-    title: "Perché Huniverse (Buy, non Build)",
-    text: "In Europa il recruiting AI rientra nell'AI Act ad alto rischio. Comprare Huniverse dà subito doppia lettura (tecnica + team fit), domande mirate e calcolo deterministico compliant senza rischi legali.",
+    title: "Perché Huniverse (ATS + Pre-Screening, Buy)",
+    text: "Copre ATS leggero, Talent Pool (ricontatto GDPR) e pre-screening deterministico compliant con l'EU AI Act. Evita di costruire e valutare in casa l'agente più rischioso di tutto il recruiting.",
   },
   {
-    title: "Perché Wispr Flow + Structured Output",
-    text: "In una startup veloce nessuno compila scorecard lunghe. Dettare 60 secondi a voce e ottenere un brief strutturato elimina l'attrito lasciando la decisione ai founder.",
+    title: "Solo 2 micro-agenti custom (Eval semplice)",
+    text: "Invece di gestire decine di agenti, l'AI custom fa solo due compiti isolati: sintesi vocale (Wispr Flow → Brief) ed estrazione documenti read-only. Facili da tracciare (Langfuse) e verificati da codice deterministico e controllo umano.",
   },
   {
-    title: "Perché Single Interface + Country Adapter",
+    title: "Single Interface + Country Adapter",
     text: "Workday costa troppo per 20–80 persone; costruire tutto da zero crea debito operativo. Disaccoppiare selezione e onboarding dietro un unico JSON permette di aprire un 4° paese aggiungendo solo il suo adapter.",
   },
 ];
@@ -197,9 +199,15 @@ export const WHY_CARDS = [
 // Testi del drawer. I contenuti dinamici (JSON, documenti, stati) li costruisce app.js.
 export const DRAWER = {
   huniverse: {
-    badge: "buySaas",
-    title: "Huniverse · Screening & Team Fit",
-    what: "Legge ogni candidatura su due assi: Fit Tecnico, con le evidenze reali nel CV e le lacune da verificare, e Fit Culturale sulla mappa del team. Prepara le domande per il colloquio e non scarta nessuno in automatico.",
+    badge: "buyAts",
+    title: "Huniverse · ATS & Pre-Screening",
+    what: "Funge sia da ATS leggero sia da motore di pre-screening assistito. Nessun CV viene scartato in automatico: Huniverse legge ogni candidatura su due assi (Fit Tecnico con evidenze/lacune dal CV e Fit Culturale sulla mappa del team), prepara domande mirate per la call e mantiene il database candidati con consenso GDPR al ricontatto per posizioni future.",
+    manages: [
+      "Pre-screening assistito: evidenze concrete e requisiti mancanti prima della call",
+      "Mappa del team (7 dimensioni) + domande mirate sui punti di attrito",
+      "ATS & Talent Pool: pipeline posizioni, storico e flag \"Ricontatto consentito\" per ripescare profili fit in futuro",
+      "Calcolo deterministico (stessi dati → stesso risultato), server UE, GDPR e EU AI Act",
+    ],
     example: {
       caption: "Scheda di esempio",
       scores: [
@@ -213,12 +221,19 @@ export const DRAWER = {
         "Come organizzeresti un evento a Londra senza fornitori già noti?",
       ],
     },
-    why: "Il recruiting AI è ad alto rischio per l'AI Act: comprarlo già conforme costa meno che costruirlo e mantenerlo in casa.",
+    why: "Costruire in casa un agente che filtra CV espone a rischi EU AI Act e richiede eval continui su bias e falsi negativi. Comprare Huniverse copre ATS, Talent Pool e pre-screening con un solo abbonamento e sposta fuori casa il pezzo più costoso da valutare. Se sopra le 80 persone servirà un ATS dedicato (es. Teamtailor), si collega a monte senza toccare l'onboarding.",
   },
   wispr: {
-    badge: "aiIsolated",
-    title: "Colloqui + Wispr Flow",
-    what: "Dopo la call l'intervistatore detta 60 secondi di note a caldo con Wispr Flow. Un micro-step AI le trasforma in un Hiring Brief strutturato con punti forti, rischi ed esito proposto.",
+    badge: "flex",
+    title: "Iter Colloqui · Modulo Flessibile",
+    what: "Modulo configurabile per gestire un numero variabile di colloqui (conoscitivo, pratico/tecnico, CEO). Garantisce che ogni intervistatore riceva il contesto strutturato della fase precedente, senza compilare scorecard manuali.",
+    config: [
+      ["Event Ops", "Call FA → Case operativo → Call CEO"],
+      ["Sales / AE", "Call FA → Pitch / Roleplay → Call CEO"],
+      ["Tech / AI", "Call FA → Deep Dive Tecnico → Call CEO"],
+    ],
+    configNote: "Ogni fase esegue sempre lo stesso micro-ciclo: colloquio → 60s a voce su Wispr Flow → Hiring Brief JSON → passaggio di fase (o scarto) su decisione umana.",
+    eval: "È uno dei soli 2 micro-agenti AI custom di tutto il flusso. Tracciato su Langfuse (input/output/latenza), validato via schema JSON (Livello 1) e rivisto in 10 secondi dall'intervistatore prima di salvare (Livello 2, zero allucinazioni silenziose).",
     voice: "«Molto solida sui fornitori, ha gestito da sola un cambio location a due giorni dall'evento. Inglese buono. Unico dubbio: mai lavorato su eventi all'estero. Io andrei avanti con l'offerta.»",
     brief: {
       candidate_ref: "cand_1187",
@@ -260,6 +275,7 @@ export const DRAWER = {
     what: "Legge PDF e foto caricati dal neoassunto e li normalizza nei campi attesi dall'adapter.",
     can: ["Leggere i file caricati dal neoassunto", "Compilare i campi normalizzati dell'adapter"],
     cannot: ["Inviare email", "Scrivere su OneDrive, M365 o payroll"],
+    eval: "È il secondo e ultimo micro-agente AI custom del sistema (solo lettura). Ogni estrazione è tracciata su Langfuse; il controllo qualità è immediato e deterministico: se estrae male un CF, IBAN o Share Code, lo Step 2 (Compliance Gate in codice puro) lo intercetta e lo blocca prima di qualsiasi azione.",
     why: "L'AI serve a estrarre dati da documenti eterogenei, dove il codice da solo fatica. Isolata in sola lettura, un suo errore resta un campo sbagliato che il controllo successivo intercetta.",
   },
   compliance: {

@@ -438,6 +438,10 @@ button { font: inherit; color: inherit; }
 .d-ol { margin: 2px 0 0; padding-left: 18px; color: var(--text-2); display: grid; gap: 3px; }
 .d-quote { font-style: italic; color: var(--text-2); padding: 8px 10px; background: #F9FAFB; border-left: 2px solid var(--warn-border); border-radius: 0 6px 6px 0; font-size: 12.5px; }
 .d-arrow { text-align: center; color: var(--wire); font-size: 13px; line-height: 1; }
+.d-list { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); display: grid; gap: 4px; }
+.d-config { display: grid; gap: 4px; padding: 10px 12px; background: #F9FAFB; border: 1px solid var(--border); border-radius: 8px; font-family: var(--mono); font-size: 11px; line-height: 1.5; }
+.d-config__row { display: grid; grid-template-columns: 78px 1fr; gap: 8px; }
+.d-config__role { color: #4338CA; }
 .d-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12.5px; }
 .d-facts dt { color: var(--muted); }
 .d-facts dd { margin: 0; font-weight: 500; }
