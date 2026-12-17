@@ -76,7 +76,7 @@ function renderControls() {
   $("#country-selector").innerHTML =
     COUNTRY_ORDER.map(
       (code) =>
-        `<button type="button" class="seg-btn" data-country="${code}" aria-pressed="${code === state.country}" aria-label="${esc(COUNTRIES[code].adapterTitle.replace("Country Adapter · ", ""))}">${FLAG[code]}${code}</button>`
+        `<button type="button" class="seg-btn" data-country="${code}" aria-pressed="${code === state.country}" aria-label="${esc(COUNTRIES[code].adapterTitle.replace("Modulo paese · ", ""))}">${FLAG[code]}${code}</button>`
     ).join("") +
     `<button type="button" class="seg-btn seg-btn--add" data-open="fourth" aria-expanded="false" aria-label="Aggiungere un quarto paese">+ 4°</button>`;
 }
@@ -570,7 +570,27 @@ function bindEvents() {
   $("#reset-btn").addEventListener("click", reset);
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && state.drawer) closeDrawer();
+    if (e.key !== "Escape") return;
+    if (!$("#intro").hidden) return closeIntro();
+    if (state.drawer) closeDrawer();
+  });
+
+  const intro = $("#intro");
+  $("#intro-open").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openIntro(e.currentTarget);
+  });
+  intro.addEventListener("click", (e) => {
+    e.stopPropagation(); // non deve chiudere il drawer
+    if (e.target === intro || e.target.closest("[data-intro-close]")) closeIntro();
+  });
+  // Tab resta dentro la scheda finché è aperta.
+  intro.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = $$("button", intro);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
   $("#adapter-lane").addEventListener("animationend", (e) => {
@@ -583,6 +603,28 @@ function bindEvents() {
   document.fonts?.ready.then(drawWires);
 }
 
+/* ================= Scheda di benvenuto ================= */
+
+const INTRO_KEY = "af_intro_seen";
+let introTrigger = null;
+
+function introSeen() {
+  try { return sessionStorage.getItem(INTRO_KEY) === "1"; } catch { return false; }
+}
+
+function openIntro(trigger = null) {
+  introTrigger = trigger;
+  $("#intro").hidden = false;
+  $(".intro__cta").focus({ preventScroll: true });
+}
+
+function closeIntro() {
+  $("#intro").hidden = true;
+  try { sessionStorage.setItem(INTRO_KEY, "1"); } catch { /* storage non disponibile */ }
+  (introTrigger && document.contains(introTrigger) ? introTrigger : document.body).focus?.({ preventScroll: true });
+  introTrigger = null;
+}
+
 /* ================= Init ================= */
 
 function init() {
@@ -593,6 +635,7 @@ function init() {
   renderAll();
   bindEvents();
   drawWires();
+  if (!introSeen()) openIntro();
 }
 
 init();

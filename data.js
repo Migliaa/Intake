@@ -22,7 +22,7 @@ export const COUNTRY_ORDER = ["IT", "UK", "ES"];
 export const COUNTRIES = {
   IT: {
     code: "IT",
-    adapterTitle: "Country Adapter · Italia (Milano)",
+    adapterTitle: "Modulo paese · Italia (Milano)",
     hire: {
       full_name: "Elena Rossi",
       short: "Elena Rossi · Event Ops",
@@ -59,7 +59,7 @@ export const COUNTRIES = {
   },
   UK: {
     code: "UK",
-    adapterTitle: "Country Adapter · UK (Londra)",
+    adapterTitle: "Modulo paese · UK (Londra)",
     hire: {
       full_name: "Oliver Grant",
       short: "Oliver Grant · AE",
@@ -97,7 +97,7 @@ export const COUNTRIES = {
   },
   ES: {
     code: "ES",
-    adapterTitle: "Country Adapter · Spagna (Barcellona)",
+    adapterTitle: "Modulo paese · Spagna (Barcellona)",
     hire: {
       full_name: "Lucía Navarro",
       short: "Lucía Navarro · Producer",

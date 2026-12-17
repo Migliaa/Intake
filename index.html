@@ -19,9 +19,10 @@
     <header class="topbar">
       <div class="topbar__title">
         <h1>Always Friday · Hiring &amp; Modular Onboarding</h1>
-        <p>Clicca qualsiasi nodo per ispezionare dettagli e scelte tecniche</p>
+        <p>Cambia paese o scenario a destra · Clicca un blocco per i dettagli</p>
       </div>
       <div class="topbar__controls">
+        <button type="button" class="btn btn--ghost btn--help" id="intro-open" aria-haspopup="dialog">? Cos'è</button>
         <div class="segmented" role="group" aria-label="Paese del neoassunto" id="country-selector"></div>
         <span class="vsep" aria-hidden="true"></span>
         <div class="segmented" role="group" aria-label="Scenario" id="scenario-selector">
@@ -46,7 +47,7 @@
       <section class="col col--iface" aria-label="Single Interface">
         <div class="node node--iface" data-node="payload" id="payload-node">
           <button type="button" class="node__hit" data-open="payload" aria-label="Apri dettagli: HirePayload"></button>
-          <span class="badge badge--iface">SINGLE INTERFACE</span>
+          <span class="badge badge--iface">INTERFACCIA UNICA</span>
           <p class="iface__title">HirePayload</p>
           <span class="iface__chip" id="payload-chip"></span>
           <span class="iface__link" aria-hidden="true">Ispeziona JSON →</span>
@@ -81,6 +82,25 @@
       <p class="why__label" id="why-label">03 · Perché questa architettura <span class="why__sign">Prototipo per Always Friday · Andrea Migliavacca</span></p>
       <div class="why__grid" id="why-grid"></div>
     </footer>
+  </div>
+
+  <!-- Scheda di benvenuto -->
+  <div class="intro" id="intro" hidden>
+    <div class="intro__card" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <button type="button" class="icon-btn intro__close" data-intro-close aria-label="Chiudi">×</button>
+      <p class="intro__eyebrow">PROTOTIPO INTERATTIVO · ALWAYS FRIDAY</p>
+      <h2 id="intro-title">Un workflow modulare per scalare le assunzioni</h2>
+      <p class="intro__label">Cos'è e che problema risolve</p>
+      <p class="intro__text">È una bozza di sistema per gestire selezione e onboarding mentre il team cresce su più paesi, senza ingessarsi con suite lente e costose da multinazionale né gestire tutto a mano.</p>
+      <p class="intro__label">Come leggerlo in 10 secondi</p>
+      <ul class="intro__list">
+        <li><strong>Sinistra → Centro:</strong> La selezione (ATS + iter flessibile) si chiude in un'unica interfaccia dati che la separa dall'onboarding.</li>
+        <li><strong>Alto a destra (Core):</strong> I moduli comuni e deterministici (archivio, accessi, welcome) restano uguali per tutte le sedi, ma ogni blocco è sostituibile.</li>
+        <li><strong>Basso a destra (Paese):</strong> Cambia solo il modulo locale (documenti, controlli e burocrazia per IT, UK, ES).</li>
+      </ul>
+      <p class="intro__tip">Prova a cambiare paese in alto a destra (o simula un documento mancante) e clicca qualsiasi blocco per vedere le scelte tecniche.</p>
+      <button type="button" class="btn btn--primary intro__cta" data-intro-close>Esplora il workflow →</button>
+    </div>
   </div>
 
   <!-- Drawer -->
