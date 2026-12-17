@@ -136,7 +136,6 @@ function renderAdapter() {
   const done = state.exec === "done";
 
   $("#adapter-title").textContent = c.adapterTitle;
-  $("#adapter-hire").textContent = c.hire.short;
 
   const chips = c.docs
     .map((d) => {
